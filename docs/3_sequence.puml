@@ -1,0 +1,91 @@
+@startuml 3_sequence
+title LinkPulse - Short-link redirection (GET /{short_code})
+autonumber
+skinparam dpi 130
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+actor "Visitor\nBrowser" as B
+participant "routes/redirect.py\nredirect_short_link" as R
+participant "link_service" as S
+participant "url_validator" as V
+database "PostgreSQL" as DB
+participant "analytics_service\n(background task)" as AS
+participant "ua_parser /\ngeoip" as P
+participant "ipwho.is" as G
+
+B -> R : GET /{short_code}
+R -> S : resolve_and_consume_link_for_redirect(db, code, host)
+S -> DB : SELECT link WHERE short_code = code
+DB --> S : link or NULL
+
+alt link not found
+  S --> R : LinkNotFoundError
+  R --> B : 404 not_found.html
+else is_disabled or not is_active
+  S --> R : LinkDisabledRedirectError
+  R --> B : 410 unavailable.html
+else expires_at <= now
+  S --> R : LinkExpiredRedirectError(reason="date")
+  R --> B : 410 expired.html
+else max_clicks reached
+  S --> R : LinkExpiredRedirectError(reason="limit")
+  R --> B : 410 expired.html
+else link available
+  S -> V : validate_destination_url(original_url)
+  alt URL points back to LinkPulse
+    V --> S : RedirectLoopError
+    S --> R : RedirectLoopDetectedError
+    R --> B : 400 JSON {code: "redirect_loop"}
+  else URL unsafe
+    V --> S : UnsafeURLError
+    S --> R : InvalidDestinationError
+    R --> B : 400 JSON {code: "unsafe_url"}
+  else URL safe
+    V --> S : cleaned URL
+    S -> DB : UPDATE links SET click_count = click_count + 1\nWHERE id AND still available
+    DB --> S : rowcount
+    alt rowcount = 0 (link no longer available)
+      S -> DB : ROLLBACK, reload link
+      DB --> S : current link
+      alt disabled or inactive
+        S --> R : LinkDisabledRedirectError
+        R --> B : 410 unavailable.html
+      else expired
+        S --> R : LinkExpiredRedirectError(reason="date")
+        R --> B : 410 expired.html
+      else otherwise (click limit reached)
+        S --> R : LinkExpiredRedirectError(reason="limit")
+        R --> B : 410 expired.html
+      end
+      note over S, DB
+        The fallback is also written for refreshed = None, but a deleted
+        link does not reach it: link.id fails before db.get() runs.
+      end note
+    else rowcount = 1
+      S -> DB : COMMIT, refresh link
+      DB --> S : link
+      S --> R : link
+      R -> R : background_tasks.add_task(\nrecord_click_in_background)
+      R --> B : 302 Found, Location: original_url
+      R ->> AS : FastAPI BackgroundTasks:\nruns after the response is sent
+      AS -> AS : open its own Session\non the same engine
+      AS -> P : parse_user_agent(user_agent)
+      P --> AS : browser, os, device_type
+      AS -> P : lookup_geoip(client IP)
+      opt enabled, public IP, not cached
+        P -> G : HTTPS GET /{ip} (timeout)
+        G --> P : country_code, country, city\n(empty result on failure)
+      end
+      P --> AS : GeoLocation
+      AS -> DB : INSERT click (ip_address = NULL), COMMIT
+      opt insert fails
+        AS -> AS : log exception\n(redirect unaffected)
+      end
+    end
+  end
+end
+legend bottom left
+  Solid arrows are ordinary (blocking) calls inside def functions.
+  Only the click recording is deferred until after the response.
+end legend
+@enduml
