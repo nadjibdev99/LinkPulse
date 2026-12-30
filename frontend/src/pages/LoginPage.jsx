@@ -57,7 +57,7 @@ export function LoginPage() {
         <div className="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-accent-cyan/10 blur-3xl" />
       </div>
 
-      <main className="relative z-10 w-full max-w-[960px] mx-auto flex flex-col gap-5">
+      <main className="relative z-10 w-full max-w-[960px] mx-auto flex flex-col gap-5 lp-enter lp-motion lp-auth">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/"
