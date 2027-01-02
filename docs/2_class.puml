@@ -1,0 +1,126 @@
+@startuml 2_class
+title LinkPulse - Class Diagram
+allowmixing
+hide circle
+skinparam dpi 130
+skinparam defaultFontSize 15
+skinparam titleFontSize 22
+skinparam packageFontSize 18
+skinparam classAttributeIconSize 0
+skinparam defaultTextAlignment left
+skinparam shadowing false
+skinparam nodesep 70
+skinparam ranksep 110
+skinparam package {
+  BorderThickness 2
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  RoundCorner 0
+}
+
+package "1. Presentation layer - routes/" as PR #EEF4FB {
+    rectangle "<<module>>\n**redirect.py**" as r_redirect
+    rectangle "<<module>>\n**routes/auth.py**\n----\n+ get_current_user(...) : User\n+ require_admin(current_user) : User" as r_auth
+    frame "Authenticated routes (each also receives a User)" as PROT {
+      rectangle "<<module>>\n**links.py**" as r_links
+      rectangle "<<module>>\n**dashboard.py**" as r_dash
+      rectangle "<<module>>\n**analytics.py**" as r_analytics
+      rectangle "<<module>>\n**admin.py**" as r_admin
+    }
+}
+
+package "2. Business layer - services/" as PS #F1F8EC {
+    rectangle "<<module>>\n**services/auth.py**\n----\n+ register_user(db, user_in) : User\n+ register_spec_user(db, user_in) : User\n+ authenticate_user(db, credentials) : User\n+ get_user_by_id(db, user_id) : User | None" as s_auth
+    rectangle "<<module>>\n**services/admin_service.py**\n----\n+ get_admin_overview(db, period)\n      : AdminOverviewResponse\n+ list_admin_links(db, search, status_filter,\n      sort, page, page_size) : PageResponse\n+ get_admin_link_stats(db, link_id, period)\n      : StatsResponse\n+ disable_link_as_admin(db, link_id,\n      admin_id, payload) : AdminLinkResponse\n+ enable_link_as_admin(db, link_id)\n      : AdminLinkResponse\n+ admin_delete_link(db, link_id) : None\n+ list_admin_users(db, search, role, page,\n      page_size) : PageResponse" as s_admin
+    rectangle "<<module>>\n**services/analytics_service.py**\n----\n+ record_click(db, link_id, ip_address,\n      user_agent, referrer) : Click\n+ record_click_in_background(bind, link_id,\n      ...) : None\n+ compute_status_counts(db, owner_id)\n      : StatusCounts\n+ build_stats_for_link(db, link, period)\n      : StatsResponse\n+ get_user_dashboard(db, user_id, period)\n      : DashboardResponse\n+ get_link_analytics(db, link_id, user_id,\n      recent_limit) : LinkAnalyticsResponse\n+ get_user_overview_analytics(db, user_id,\n      base_url, top_limit)\n      : OverviewAnalyticsResponse" as s_an
+    rectangle "<<module>>\n**services/link_service.py**\n----\n+ create_link(db, user_id, payload,\n      request_host) : Link\n+ create_spec_link(db, user_id, payload,\n      request_host) : Link\n- _persist_new_link(db, ...) : Link\n+ get_owned_link(db, link_id, user_id) : Link\n+ list_user_links(db, user_id, ...)\n      : tuple[list[Link], int]\n+ list_spec_user_links(db, user_id, ...)\n      : PageResponse\n+ update_link(db, link_id, user_id, payload,\n      request_host) : Link\n+ update_spec_link(db, link_id, user_id,\n      payload, request_host) : Link\n+ set_link_active_state(db, link_id, user_id,\n      is_active) : Link\n+ delete_link(db, link_id, user_id) : None\n+ resolve_and_consume_link_for_redirect(db,\n      short_code, request_host) : Link\n+ compute_status(link, now) : LinkStatus" as s_link
+    rectangle "<<module>>\n**services/qr_service.py**\n----\n+ generate_qr_png(url, box_size, border)\n      : bytes" as s_qr
+}
+
+package "3. Data layer - models/" as PM #FDF6E8 {
+class User <<entity: users>> {
+  {field} id : int «Integer» {PK}
+  {field} name : str «String(80)» = ""
+  {field} email : str «String(255)» {unique}
+  {field} username : str «String(50)» {unique}
+  {field} hashed_password : str «String(255)»
+  {field} role : str «String(20)» = "user"
+  {field} is_active : bool «Boolean» = True
+  {field} created_at : datetime «DateTime(tz)»
+  {field} updated_at : datetime «DateTime(tz)»
+}
+
+class Link <<entity: links>> {
+  {field} id : int «Integer» {PK}
+  {field} user_id : int «Integer» {FK users.id}
+  {field} original_url : str «Text»
+  {field} short_code : str «String(32)» {unique}
+  {field} title : str [0..1] «String(255)»
+  {field} is_custom_alias : bool «Boolean» = False
+  {field} is_active : bool «Boolean» = True
+  {field} is_disabled : bool «Boolean» = False
+  {field} disabled_reason : str [0..1] «String(32)»
+  {field} disabled_note : str [0..1] «Text»
+  {field} disabled_at : datetime [0..1] «DateTime(tz)»
+  {field} disabled_by : int [0..1] «Integer» {FK users.id}
+  {field} expires_at : datetime [0..1] «DateTime(tz)»
+  {field} max_clicks : int [0..1] «Integer» {NULL or > 0}
+  {field} click_count : int «Integer» = 0
+  {field} created_at : datetime «DateTime(tz)»
+  {field} updated_at : datetime «DateTime(tz)»
+}
+
+class Click <<entity: clicks>> {
+  {field} id : int «Integer» {PK}
+  {field} link_id : int «Integer» {FK links.id}
+  {field} clicked_at : datetime «DateTime(tz)»
+  {field} ip_address : str [0..1] «String(45)»
+  {field} country_code : str [0..1] «String(8)»
+  {field} country : str [0..1] «String(100)»
+  {field} city : str [0..1] «String(100)»
+  {field} browser : str [0..1] «String(100)»
+  {field} os : str [0..1] «String(100)»
+  {field} device_type : str [0..1] «String(50)»
+  {field} user_agent : str [0..1] «String(512)»
+  {field} referrer : str [0..1] «Text»
+}
+}
+
+User "owner  1" -- "links  0..*" Link : owns\n(cascade delete)
+User "disabled_by_user\n0..1" <-- "0..*" Link : disabled by\n(set null)
+Link "link  1" *-r- "clicks  0..*" Click : records\n(cascade delete)
+
+PROT .r.> r_auth
+r_auth ..> s_auth
+r_redirect ..> s_link
+r_redirect ..> s_an
+r_links ..> s_link
+r_links ..> s_an
+r_links ..> s_qr
+r_dash ..> s_an
+r_analytics ..> s_an
+r_analytics ..> s_link
+r_admin ..> s_admin
+r_admin ..> s_link
+
+s_admin .r.> s_an
+s_admin .r.> s_link
+s_an .r.> s_link
+
+s_auth ..> User
+s_admin ..> User
+s_admin ..> Link
+s_admin ..> Click
+s_an ..> Link
+s_an ..> Click
+s_link ..> Link
+
+legend bottom left
+  <<module>> : Python file of functions, not a class
+  Dashed arrow : depends on (imports)
+  Solid line : association; filled diamond : composition
+  Authenticated routes depend on routes/auth.py
+  and import the User entity, as routes/auth.py does.
+end legend
+@enduml

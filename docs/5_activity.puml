@@ -1,0 +1,79 @@
+@startuml 5_activity
+title LinkPulse - Link creation (POST /api/links)
+skinparam dpi 130
+skinparam shadowing false
+start
+:Receive request;
+if (Body is parseable JSON?) then (no)
+  :422 validation_error;
+  stop
+endif
+if (Valid Bearer JWT for an existing, active user?) then (no)
+  :401 not_authenticated / token_expired;
+  stop
+endif
+if (SpecLinkCreate valid?\ndestination_url 1..2048 chars;\nalias 3..30 [a-zA-Z0-9-], not reserved;\nexpires_at in the future;\nmax_clicks 1..10,000,000) then (no)
+  :422 validation_error;
+  stop
+endif
+if (http/https, has hostname,\nno embedded credentials?) then (no)
+  :400 unsafe_url;
+  stop
+endif
+if (Host is BASE_URL, FRONTEND_URL\nor request host?) then (yes)
+  :400 redirect_loop;
+  stop
+endif
+if (localhost, .local, .internal,\nblocked domain or IP literal?) then (yes)
+  :400 unsafe_url;
+  stop
+endif
+if (Custom alias provided?) then (yes)
+  if (short_code = alias exists?) then (yes)
+    :409 alias_taken;
+    stop
+  endif
+  :INSERT link (is_custom_alias = true)
+  and COMMIT;
+  if (IntegrityError on commit?) then (yes)
+    :ROLLBACK\n409 alias_taken;
+    stop
+  endif
+else (no)
+  :attempt = 0;
+  repeat
+    :attempt++;
+    :try = 0;
+    repeat
+      :try++;
+      :candidate = random Base62 code
+      (SHORT_CODE_LENGTH chars, default 7);
+    repeat while (reserved or already in use,\nand try < 5?) is (yes) not (no)
+    if (Candidate is free?) then (no)
+      :503 server_error;
+      stop
+    endif
+    :INSERT link (is_custom_alias = false)
+    and COMMIT;
+    if (IntegrityError?) then (yes)
+      :ROLLBACK;
+      :committed = false;
+    else (no)
+      :committed = true;
+    endif
+  repeat while (not committed and attempt < 5?) is (yes) not (no)
+  if (committed?) then (no)
+    :503 server_error;
+    stop
+  else (yes)
+  endif
+endif
+:Refresh link from database;
+:Build short_url and computed status;
+:201 Created (SpecLinkResponse);
+stop
+legend bottom
+  Any authenticated, active user may create links (no role check).
+  An unhandled failure elsewhere returns 500 server_error.
+end legend
+@enduml

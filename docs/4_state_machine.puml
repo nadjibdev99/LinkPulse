@@ -1,0 +1,61 @@
+@startuml 4_state_machine
+title LinkPulse - Lifecycle of a shortened link
+skinparam dpi 130
+skinparam shadowing false
+left to right direction
+skinparam nodesep 80
+skinparam ranksep 80
+
+state "Enabled (grouping)  [is_active and not is_disabled]" as E {
+  state Active
+  state "LimitReached" as L
+  state "Expired" as X
+  Active : status = "active"
+  Active : not expired, under limit
+  L : status = "limit_reached"
+  L : click_count >= max_clicks
+  L : not expired
+  X : status = "expired"
+  X : expires_at <= now
+  Active --> Active : redirect [under limit after click]\n/ click_count++
+  Active --> L : redirect [click_count reaches max_clicks]\n/ click_count++
+  Active --> L : owner sets max_clicks\n[max_clicks <= click_count]
+  Active --> X : time passes\n[now >= expires_at]
+  L --> X : time passes\n[now >= expires_at]
+  L --> Active : owner raises or\nclears max_clicks
+  X --> Active : owner clears or moves\nexpires_at [under limit]
+  X --> L : owner clears or moves\nexpires_at [limit reached]
+}
+state "Paused" as P
+P : status = "disabled"
+P : is_active = false
+P : is_disabled = false
+state "AdminDisabled" as D
+D : status = "disabled"
+D : is_disabled = true
+D : is_active = any value
+state c <<choice>>
+
+[*] --> Active : create link\n/ click_count = 0
+E --> P : owner deactivates\n(legacy API)
+E --> D : admin disables\n(reason, note)
+P --> c : owner activates (legacy API)\nor admin enables
+P --> D : admin disables
+D --> D : admin disables again\n/ update moderation fields
+D --> c : admin enables\n/ is_disabled = false,\nis_active = true,\nclear moderation fields
+c --> X : [expires_at <= now]
+c --> L : [not expired,\nlimit reached]
+c --> Active : [not expired,\nunder limit]
+
+E --> [*] : delete\n(owner or admin)
+P --> [*] : delete\n(owner or admin)
+D --> [*] : delete\n(owner or admin)
+
+legend bottom left
+  Persisted columns: is_active, is_disabled, expires_at, max_clicks, click_count.
+  "status" is not a column: compute_status() derives it on each read,
+  in the order disabled, expired, limit_reached, active.
+  Paused and AdminDisabled share the status "disabled".
+  "time passes" writes nothing to the database.
+end legend
+@enduml

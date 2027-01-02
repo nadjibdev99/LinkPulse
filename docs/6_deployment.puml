@@ -1,0 +1,94 @@
+@startuml 6_deployment
+title LinkPulse - A. Local development deployment (this project's setup)
+skinparam dpi 130
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam nodesep 60
+skinparam ranksep 80
+
+node "<<device>>\nDeveloper machine" as DEV {
+  node "Web browser / API client" as BR
+
+  node "<<execution environment>>\nVite dev server, localhost:5173" as VITE {
+    artifact "React app\n(starter template only)" as FE
+  }
+
+  node "<<execution environment>>\nPython + Uvicorn, localhost:8000" as PY {
+    component "FastAPI app\nbackend/main.py" as API
+    component "Jinja2 error pages" as T
+    component "SQLAlchemy ORM\n(psycopg, pg8000 fallback)" as ORM
+    artifact "Alembic migrations" as AL
+  }
+
+  node "<<execution environment>>\nPostgreSQL, localhost:5433\n(local development configuration)" as PG {
+    database "linkpulse_db" as DB
+  }
+}
+
+cloud "Internet" {
+  node "ipwho.is" as GEO
+  node "Destination website" as DEST
+}
+
+BR --> FE : HTTP
+BR --> API : HTTP REST / JSON (Bearer JWT)\nand GET /{short_code}
+FE ..> API : API calls **not implemented**\n(CORS is configured)
+API --> T
+API --> ORM
+ORM --> DB : PostgreSQL protocol (TCP)
+AL --> DB : schema migrations
+API --> GEO : HTTPS
+BR --> DEST : follows 302 redirect
+
+legend bottom
+  localhost:5433 and linkpulse_db are not application defaults.
+  They are this project's local development configuration,
+  supplied through DATABASE_URL (see test_database.py).
+  Ports 5173 and 8000 follow the default URLs in config.py.
+end legend
+@enduml
+
+@startuml 6_deployment_production
+title LinkPulse - B. Production deployment (PROPOSED, NOT IMPLEMENTED)
+skinparam dpi 130
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam nodesep 60
+skinparam ranksep 80
+
+node "<<device>>\nUser's device" as DEV {
+  node "Web browser" as BR
+}
+
+node "<<proposed>>\nFrontend hosting (provider not chosen)" as FH {
+  artifact "React static build\n(vite build)" as FE
+}
+
+node "<<proposed>>\nBackend hosting (provider not chosen)" as BH {
+  node "<<execution environment>>\nPython + Uvicorn" as PY {
+    component "FastAPI app\nbackend/main.py" as API
+  }
+}
+
+node "<<proposed>>\nPostgreSQL hosting (provider not chosen)" as DH {
+  database "PostgreSQL" as DB
+}
+
+cloud "External services" {
+  node "ipwho.is" as GEO
+  node "Destination website" as DEST
+}
+
+BR ..> FE : HTTPS (proposed)
+BR ..> API : HTTPS (proposed)\nREST / JSON, GET /{short_code}
+FE ..> API : API calls not implemented yet
+API ..> DB : PostgreSQL protocol over TLS (proposed)
+API ..> GEO : HTTPS (already in code)
+BR ..> DEST : follows 302 redirect
+
+legend bottom
+  The repository has no hosting, container or CI/CD configuration.
+  A comment in routes/health.py mentions "Render cold starts";
+  no file configures that or any other provider.
+end legend
+@enduml
