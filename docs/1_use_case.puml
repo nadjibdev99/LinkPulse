@@ -1,0 +1,77 @@
+@startuml 1_use_case
+title LinkPulse - Use Case Diagram
+left to right direction
+skinparam actorStyle awesome
+
+actor "Anonymous Visitor" as V
+actor "Regular User" as U
+actor "Administrator" as A
+actor "ipwho.is\n(GeoIP service)" as G <<external>>
+A --|> U
+
+rectangle "LinkPulse backend API" {
+  package "Public" {
+    usecase "Register account" as UC1
+    usecase "Log in (obtain JWT)" as UC2
+    usecase "Follow short link" as UC3
+    usecase "View error page\n(404 / 410)" as UC3e
+    usecase "Record click analytics" as UC3r
+  }
+  package "Account and links (JWT required)" {
+    usecase "View own profile" as UC4
+    usecase "Create short link" as UC5
+    usecase "Set alias, expiry date\nor click limit" as UC5e
+    usecase "List, search, filter\nand sort own links" as UC6
+    usecase "View link details" as UC7
+    usecase "Edit link" as UC8
+    usecase "Delete own link" as UC9
+    usecase "Pause / reactivate link\n<<legacy API>>" as UC10
+    usecase "Get QR code (PNG)" as UC14
+    usecase "View link statistics" as UC11
+    usecase "View dashboard" as UC12
+    usecase "View analytics overview\n<<legacy API>>" as UC13
+  }
+  package "Administration (admin role)" {
+    usecase "View platform overview" as AD1
+    usecase "List / search all links" as AD2
+    usecase "View any link's statistics" as AD3
+    usecase "Disable link\n(reason, note)" as AD4
+    usecase "Re-enable link" as AD5
+    usecase "Delete any link" as AD6
+    usecase "List / search users" as AD7
+  }
+}
+
+V --> UC1
+V --> UC2
+V --> UC3
+UC3e ..> UC3 : <<extend>>\n[link unavailable]
+UC3r ..> UC3 : <<extend>>\n[redirect succeeds]
+UC3r --> G : [public IP, GeoIP enabled]
+UC5e ..> UC5 : <<extend>>
+
+U --> UC4
+U --> UC5
+U --> UC6
+U --> UC7
+U --> UC8
+U --> UC9
+U --> UC10
+U --> UC11
+U --> UC12
+U --> UC13
+U --> UC14
+
+A --> AD1
+A --> AD2
+A --> AD3
+A --> AD4
+A --> AD5
+A --> AD6
+A --> AD7
+
+note bottom of U
+  All Regular User use cases require a valid Bearer JWT.
+  Administrator use cases also require role = "admin".
+end note
+@enduml

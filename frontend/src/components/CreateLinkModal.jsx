@@ -58,8 +58,7 @@ export function CreateLinkModal() {
     }
     return next;
   };
-  
-  
+
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -82,7 +81,7 @@ export function CreateLinkModal() {
       setCreatedLink(result.link);
     }, 650);
   };
-  
+
   const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
 

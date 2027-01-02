@@ -190,3 +190,11 @@ section[id] { scroll-margin-top: 4rem; }
   border-color: rgba(37, 99, 235, 0.35);
   box-shadow: 0 14px 32px -10px rgba(37, 99, 235, 0.22);
 }
+.lp-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  width: 2.5rem;
+  height: 100%;
+  cursor: pointer;
+}

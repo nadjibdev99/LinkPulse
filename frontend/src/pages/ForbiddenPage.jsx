@@ -3,10 +3,10 @@ import { StatusPageLayout } from '../components/StatusPageLayout';
 
 export function ForbiddenPage() {
   return (
-    <StatusPageLayout>
-      <div className="w-[88px] h-[88px] rounded-2xl bg-error-subtle text-error flex items-center justify-center mb-6">
+    <StatusPageLayout compact>
+      <div className="w-12 h-12 rounded-xl bg-error-subtle text-error flex items-center justify-center mb-3">
         <svg
-          className="w-10 h-10"
+          className="w-6 h-6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -21,28 +21,28 @@ export function ForbiddenPage() {
         </svg>
       </div>
 
-      <div className="font-headline text-[72px] leading-none font-bold tracking-tight lp-gradient-text mb-3">
+      <div className="font-headline text-[54px] leading-[60px] font-bold tracking-tight lp-gradient-text mb-1">
         403
       </div>
 
-      <h1 className="font-headline text-[28px] leading-snug font-bold tracking-tight text-on-surface mb-3">
-        Access denied
+      <h1 className="font-headline text-[20px] leading-7 font-bold tracking-tight text-on-surface mb-2">
+        Admins only
       </h1>
 
-      <p className="font-body text-body-md text-on-surface-muted max-w-[440px]">
-        You do not have permission to view this page. It belongs to another account.
+      <p className="font-body text-[12px] leading-5 text-on-surface-muted max-w-[300px]">
+        This area is reserved for administrators. Your account does not have access.
       </p>
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3 w-full">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2 w-full">
         <Link
           to="/dashboard"
-          className="lp-gradient-btn text-on-primary rounded-full px-6 py-3 font-label text-label-md inline-flex items-center justify-center"
+          className="lp-gradient-btn text-on-primary rounded-full px-5 py-2.5 font-label text-[12px] inline-flex items-center justify-center"
         >
           Back to my dashboard
         </Link>
         <Link
           to="/links"
-          className="bg-surface border border-outline text-on-surface hover:bg-surface-subtle rounded-full px-6 py-3 font-label text-label-md inline-flex items-center justify-center transition-colors"
+          className="bg-surface border border-outline text-on-surface hover:bg-surface-subtle rounded-full px-4 py-2.5 font-label text-[12px] inline-flex items-center justify-center transition-colors"
         >
           Go to My Links
         </Link>

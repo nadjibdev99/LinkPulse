@@ -1,6 +1,6 @@
 import { Logo } from './Logo';
 
-export function StatusPageLayout({ children }) {
+export function StatusPageLayout({ children, compact = false }) {
   return (
     <div className="bg-surface text-on-surface font-body antialiased min-h-screen relative overflow-x-hidden flex flex-col justify-between items-center px-6 py-10">
       {/* Faint Dot Pattern & Soft Blurred Background Blobs */}
@@ -18,7 +18,9 @@ export function StatusPageLayout({ children }) {
 
       {/* Center Card */}
       <main className="relative z-10 w-full flex-1 flex items-center justify-center py-8">
-        <section className="w-full max-w-[560px] bg-surface border border-outline rounded-3xl lp-auth-card-shadow p-8 sm:p-12 flex flex-col items-center text-center">
+        <section className={`w-full bg-surface border border-outline rounded-3xl lp-auth-card-shadow flex flex-col items-center text-center ${
+          compact ? 'max-w-[390px] px-7 py-8' : 'max-w-[560px] p-8 sm:p-12'
+        }`}>
           {children}
         </section>
       </main>

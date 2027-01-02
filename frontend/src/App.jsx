@@ -16,6 +16,10 @@ import { MyLinksPage } from './pages/MyLinksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SessionExpiredPage } from './pages/SessionExpiredPage';
+import { AdminOverviewPage } from './pages/AdminOverviewPage';
+import { AdminLinksPage } from './pages/AdminLinksPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { DisabledLinkPage } from './pages/DisabledLinkPage';
 
 function GlobalOverlays() {
   const { toast } = useLinks();
@@ -45,7 +49,12 @@ export default function App() {
           <Route path="/403" element={<ForbiddenPage />} />
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="/410" element={<ExpiredLinkPage />} />
+          <Route path="/disabled" element={<DisabledLinkPage />} />
+          <Route path="/unavailable" element={<DisabledLinkPage />} />
           <Route path="/error" element={<ErrorPage />} />
+          <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/links" element={<AdminLinksPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <GlobalOverlays />
